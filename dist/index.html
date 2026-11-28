@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090e18">
+<title>Monitor do PC</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { color-scheme: dark; --ink: #edf6ff; --muted: #a0b2cc; --line: #26354e; }
+  html {
+    min-height: 100%;
+    background:
+      radial-gradient(ellipse at 12% 0%, #132b42 0%, transparent 50%),
+      radial-gradient(ellipse at 100% 100%, #211842 0%, transparent 54%),
+      #090e18;
+  }
+  body { margin: auto; max-width: 1110px; padding: clamp(16px,4vw,48px); color: var(--ink); font: 16px system-ui,sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: clamp(18px,4vw,34px); }
+  h1 { margin: 0; font-size: clamp(1.55rem,5vw,2.9rem); font-weight: 760; letter-spacing: -.055em; line-height: 1.05; }
+  #status { display: flex; align-items: center; gap: 9px; color: var(--muted); margin-top: 9px; font-size: .88rem; }
+  #status::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #ffbd7c; }
+  #status.live::before { background: #70ffd3; box-shadow: 0 0 12px #70ffd3a0; }
+  button { flex: none; background: #102438; color: #a9efff; border: 1px solid #426883; border-radius: 9px; padding: 10px 13px; font: inherit; font-weight: 700; cursor: pointer; }
+  button:hover, button[aria-pressed="true"] { background: #a9efff; color: #102438; }
+  button:focus-visible { outline: 2px solid #f5f9ff; outline-offset: 4px; }
+  main { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(9px,1.7vw,18px); }
+  article {
+    position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center;
+    border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 15px;
+    padding: clamp(12px,2.3vw,22px) 9px; background: linear-gradient(162deg,#172237,#101827 58%);
+  }
+  article:nth-child(1) { --accent: #75f3ff; }
+  article:nth-child(2) { --accent: #89ffbf; }
+  article:nth-child(3) { --accent: #c6a8ff; }
+  article:nth-child(4) { --accent: #ffb68c; }
+  h2 { margin: 0; color: var(--accent); font: 700 .94rem Consolas,monospace; letter-spacing: .12em; }
+  .model { margin: 5px 0 0; min-height: 2.45em; color: var(--muted); font-size: .86rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .dial {
+    --value: 0deg;
+    position: relative; display: grid; place-items: center; isolation: isolate;
+    width: min(100%, 158px); aspect-ratio: 1; margin: 9px auto 0;
+  }
+  .dial::before, .dial::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; }
+  .dial::before {
+    background: conic-gradient(from 225deg, var(--accent) 0deg var(--value), #2a3a54 var(--value) 270deg, transparent 270deg);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
+  }
+  .dial::after {
+    inset: 13px;
+    background: repeating-conic-gradient(from 225deg,#566784 0deg 1.5deg,transparent 1.5deg 15deg);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)),
+      conic-gradient(from 225deg, #000 270deg, transparent 270deg);
+    mask-composite: intersect;
+  }
+  strong { color: var(--ink); font: 700 clamp(1.55rem,5.8vw,2.9rem) Consolas,monospace; line-height: 1; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+  small { min-height: 2.3em; font-size: .87rem; color: var(--muted); overflow-wrap: anywhere; }
+  #mode-note { color: var(--muted); font-size: .9rem; }
+  #game-info { margin: 0 0 15px; padding: 11px 14px; background: #102238; border: 1px solid #3a536d; border-radius: 9px; color: #a9efff; font-weight: 650; overflow-wrap: anywhere; }
+  @media (max-width: 735px) { main { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+  @media (orientation: landscape) and (max-height: 550px) {
+    body.game { max-width: none; padding: 12px; }
+    .game header { margin-bottom: 10px; }
+    .game main { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .game .dial { width: min(100%, 32vh, 158px); }
+    .game strong { font-size: clamp(1.05rem,4.3vw,2.8rem); }
+  }
+</style>
+<header>
+  <div><h1>Monitor do PC</h1><div id="status" role="status">Conectando…</div></div>
+  <button id="mode" type="button" aria-pressed="false">Modo jogo</button>
+</header>
+<p id="game-info" hidden>Procurando um jogo no PC…</p>
+<main>
+  <article><h2>CPU</h2><p class="model" id="cpu-model">Processador</p><div class="dial"><strong id="cpu">—</strong></div><small id="cpu-temp">— °C</small></article>
+  <article><h2>GPU</h2><p class="model" id="gpu-model">Placa de vídeo</p><div class="dial"><strong id="gpu">—</strong></div><small id="gpu-temp">— °C</small></article>
+  <article><h2>RAM</h2><p class="model">Memória do sistema</p><div class="dial"><strong id="ram">—</strong></div><small id="ram-detail">— GiB</small></article>
+  <article><h2>VRAM</h2><p class="model">Memória de vídeo</p><div class="dial"><strong id="vram">—</strong></div><small id="vram-detail">— GiB</small></article>
+</main>
+<p id="mode-note" role="status" hidden></p>
+<script>
+  const element = (id) => document.getElementById(id);
+  const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  const percent = (value) => Number.isFinite(value) ? number.format(Math.round(value)) + '%' : '—';
+  const temperature = (value) => Number.isFinite(value) ? number.format(value) + ' °C' : '— °C';
+  const capacity = (used, total) => Number.isFinite(used) && Number.isFinite(total)
+    ? number.format(used) + ' / ' + number.format(total) + ' GiB' : '— GiB';
+  function show(id, value) {
+    const label = element(id);
+    label.textContent = percent(value);
+    label.parentElement.style.setProperty('--value', Math.max(0, Math.min(100, value ?? 0)) * 2.7 + 'deg');
+  }
+  function paint(data) {
+    show('cpu', data.cpu);
+    show('gpu', data.gpu);
+    show('ram', data.ram);
+    show('vram', data.vram);
+    if (data.cpuName) element('cpu-model').textContent = data.cpuName;
+    if (data.gpuName) element('gpu-model').textContent = data.gpuName;
+    element('cpu-temp').textContent = data.cpuTemp == null ? 'Temperatura indisponível' : temperature(data.cpuTemp);
+    element('gpu-temp').textContent = temperature(data.gpuTemp);
+    element('ram-detail').textContent = capacity(data.ramUsed, data.ramTotal);
+    element('vram-detail').textContent = capacity(data.vramUsed, data.vramTotal);
+    gameInfo.textContent = data.game || 'Nenhum jogo detectado em primeiro plano';
+  }
+  async function refresh() {
+    try {
+      const response = await fetch('/api/metrics', { cache: 'no-store', signal: AbortSignal.timeout(3500) });
+      if (!response.ok) throw new Error('Coleta indisponível');
+      paint(await response.json());
+      element('status').textContent = 'Ao vivo';
+      element('status').classList.add('live');
+    } catch {
+      paint({});
+      gameInfo.textContent = 'Aguardando conexão com o PC…';
+      element('status').textContent = 'Sem dados recentes · tentando conectar…';
+      element('status').classList.remove('live');
+    } finally {
+      setTimeout(refresh, 1000);
+    }
+  }
+  let wakeLock;
+  const button = element('mode');
+  const note = element('mode-note');
+  const gameInfo = element('game-info');
+  async function keepScreenOn() {
+    if (document.hidden || !document.body.classList.contains('game')) return;
+    try {
+      if (!wakeLock || wakeLock.released) wakeLock = await navigator.wakeLock.request('screen');
+      if (!document.body.classList.contains('game')) await wakeLock.release();
+      else note.hidden = true;
+    } catch {
+      note.textContent = 'Para manter a tela ligada, conecte o Android ao carregador e ative “Permanecer ativo” nas opções do desenvolvedor.';
+      note.hidden = false;
+    }
+  }
+  function stopGame() {
+    document.body.classList.remove('game');
+    button.textContent = 'Modo jogo';
+    button.setAttribute('aria-pressed','false');
+    note.hidden = true;
+    gameInfo.hidden = true;
+    if (wakeLock && !wakeLock.released) void wakeLock.release();
+  }
+  button.addEventListener('click', async () => {
+    if (document.body.classList.contains('game')) {
+      stopGame();
+      if (document.fullscreenElement) await document.exitFullscreen();
+      return;
+    }
+    document.body.classList.add('game');
+    gameInfo.hidden = false;
+    button.textContent = 'Sair do modo jogo';
+    button.setAttribute('aria-pressed','true');
+    try { await document.documentElement.requestFullscreen(); } catch {}
+    await keepScreenOn();
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) stopGame(); });
+  document.addEventListener('visibilitychange', keepScreenOn);
+  refresh();
+</script>
+</html>
