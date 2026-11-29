@@ -21,10 +21,10 @@ O painel indica quando uma leitura está indisponível. Os percentuais mostram o
 
 ## Temperatura do Ryzen
 
-1. Instale a edição oficial assinada do [PawnIO](https://pawnio.eu/).
-2. Baixe o arquivo **LibreHardwareMonitor.zip** na [versão 0.9.6 oficial](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6). Esse é o pacote para .NET Framework.
-3. Na pasta do monitor, crie a pasta `.monitor-deps\lib` e extraia o conteúdo do ZIP da biblioteca nela. Confirme que `LibreHardwareMonitorLib.dll` e as outras DLLs do pacote estão diretamente dentro de `.monitor-deps\lib`.
-4. Feche uma instância anterior do monitor, abra `Iniciar-monitor.cmd` e aceite o pedido de administrador para que o coletor leia o sensor.
+1. Na pasta extraída do monitor, abra `Dependencias\PawnIO_setup.exe` e instale a edição oficial assinada. Faça isso uma vez por PC com Ryzen compatível.
+2. Feche qualquer instância anterior do monitor, abra `Iniciar-monitor.cmd` e aceite o pedido de administrador para liberar a leitura do sensor.
+
+O ZIP do projeto já inclui o instalador do [PawnIO](https://pawnio.eu/) e o pacote oficial do [LibreHardwareMonitor 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6) para .NET Framework. O inicializador extrai a biblioteca automaticamente. O código-fonte e os avisos de licença da biblioteca estão disponíveis na [versão 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6), e os avisos também acompanham o ZIP do monitor na pasta `Dependencias`.
 
 A leitura direta permite manter o HWMonitor fechado. Como alternativa, o coletor pode ler a temperatura **Package** de um Ryzen gravada por uma versão do HWMonitor com registro CSV. Pressione **F5** no HWMonitor e deixe o registro ativo. A pasta padrão é `C:\Program Files\CPUID\HWMonitor\logs`. Se usar outra pasta, defina a variável de ambiente `HWMONITOR_LOG_DIR`.
 
